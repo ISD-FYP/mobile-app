@@ -6,6 +6,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useMemo } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 
+import { ClockProvider } from '@/data/now';
+import { DataProvider } from '@/data/providers';
 import { LocaleProvider } from '@/i18n';
 import { color, fontFamily, layout } from '@/theme/tokens';
 
@@ -61,7 +63,10 @@ export default function RootLayout() {
   const column = Platform.OS === 'web';
   const edges = column && width > 761;
 
+  // Data first: the interface language and the demo clock are both read from settings.
   return (
+    <DataProvider>
+    <ClockProvider>
     <LocaleProvider>
       <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', backgroundColor: color.base100 }}>
         <View
@@ -73,10 +78,18 @@ export default function RootLayout() {
         >
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.base100 } }}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="onboarding" />
+            <Stack.Screen name="setup" />
+            <Stack.Screen name="settings" />
+            <Stack.Screen name="lesson" />
+            <Stack.Screen name="kb/[id]" />
+            <Stack.Screen name="ask" />
             <Stack.Screen name="+not-found" />
           </Stack>
         </View>
       </View>
     </LocaleProvider>
+    </ClockProvider>
+    </DataProvider>
   );
 }

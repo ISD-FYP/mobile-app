@@ -1,41 +1,33 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {createContext, useContext, useMemo, type ReactNode} from 'react';
 
-import { defaultSettings, SettingsSchema } from '@/domain/schema';
-import { load, save, StoreKey } from '@/data/store';
+import { defaultSettings, type Settings } from '@/domain/schema';
 
-import { dictionaries, format, type Locale } from './dictionaries';
+import { updateSettings } from '@/data/actions';
+import { StoreKey, useStored } from '@/data/store';
+import { translator, type Locale, type Translate } from './strings';
 
-export { translate, type Locale } from './dictionaries';
+export { translator, type Locale, type Translate } from './strings';
 
-type LocaleContextValue = { locale: Locale; setLocale: (locale: Locale) => void };
+type LocaleContextValue = { locale: Locale; t: Translate; setLocale: (locale: Locale) => void };
 
-const LocaleContext = createContext<LocaleContextValue>({ locale: defaultSettings.locale, setLocale: () => {} });
+const fallback: LocaleContextValue = { locale: defaultSettings.locale, t: translator(defaultSettings.locale), setLocale: () => {} };
 
-/** Keeps the interface language in settings and hands `t` to the tree. */
+const LocaleContext = createContext<LocaleContextValue>(fallback);
+
+/** Reads the interface language from settings and hands `t` to the tree. */
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(defaultSettings.locale);
+  const settings = useStored<Settings>(StoreKey.settings);
+  const locale: Locale = settings?.locale ?? defaultSettings.locale;
 
-  useEffect(() => {
-    load(StoreKey.settings, SettingsSchema).then((settings) => {
-      if (settings) setLocaleState(settings.locale);
-    });
-  }, []);
-
-  const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
-    void load(StoreKey.settings, SettingsSchema).then((prev) =>
-      save(StoreKey.settings, { ...defaultSettings, ...prev, locale: next }, SettingsSchema),
-    );
-  }, []);
-
-  const value = useMemo(() => ({ locale, setLocale }), [locale, setLocale]);
+  const value = useMemo<LocaleContextValue>(
+    () => ({ locale, t: translator(locale), setLocale: (next: Locale) => void updateSettings({ locale: next }) }),
+    [locale],
+  );
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }
 
-/** `t(key, ...args)` returns the string for the current language. */
-export function useT() {
-  const { locale, setLocale } = useContext(LocaleContext);
-  const t = useCallback((key: keyof (typeof dictionaries)[Locale], ...args: unknown[]) => format(dictionaries[locale][key], args), [locale]);
-  return { t, locale, setLocale };
+/** `t(key, ...args)` is the string for the current language; `locale` and `setLocale` switch it. */
+export function useT(): LocaleContextValue {
+  return useContext(LocaleContext);
 }

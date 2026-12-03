@@ -42,9 +42,9 @@ pnpm e2e          # Playwright，tests/e2e，桌面和手机两种视口
 
 ## 做到哪了
 
-2026-12-03：骨架完成。根布局、四个 tab、主题组件（卡片、按钮、胶囊、狗屋卡片、爪印、底栏）、双语、存储、时钟、单测和端到端测试都在。今日页用的是写死的样例数据。
+2026-12-03：主要 P0 页面已接上本机数据。建档、今日的时间表和一键记录、提醒横幅、演示时钟、Journey、知识库、Setup、设置与导出都能走通；问答是离线固定问答和本机搜索。Journey 用左右交替的 tile 路径，一个 tile 一张教案卡，完成后盖爪印。
 
-接下来按 `docs/prd.md` 第 8 节的顺序：建档（PROFILE-01、02），今日（TODAY-01 到 05），知识库，Journey，Setup，设置，问答。功能清单在 `docs/features.md`，做完一条把状态列改成「做完」。
+87 个单测、桌面和手机视口的 6 个冒烟测试通过，完整页面走查无控制台报错。课程和知识库正文仍是草稿，状态见 `docs/features.md`。还没做：云端 GLM、JSON 导入、原生通知、周报、异常分流和全部页面的模拟器复验。
 
 ## 踩过的坑
 
@@ -86,6 +86,6 @@ pnpm e2e          # Playwright，tests/e2e，桌面和手机两种视口
 ## 约定
 
 - specs 在 `docs/`（prd、features、ia、adr），定稿后同步一份到 Notion 并回写链接
-- 内容卡在 `content/`，格式和审查流程见 `content/README.md`；构建只装 `status: reviewed` 的卡，导入稿先给用户过目
-- 当前工作在分支 `feat/v0.1-basics` 上，main 停在 12-02 的骨架提交
+- 内容卡在 `content/`，审查流程见 `content/README.md`。Journey 卡目前都是 `draft`；知识库由 `scripts/import-guide.mjs` 生成 `src/content/generated/kb.json`。演示构建会装入草稿供界面走查，正文仍需用户和团队过审
+- `main` 和 `feat/v0.1-basics` 已同步到 12-03 的功能实现
 - 仓库还没推 GitHub；推了之后把链接补进 Notion 任务「Mobile App 功能规划与 specs」

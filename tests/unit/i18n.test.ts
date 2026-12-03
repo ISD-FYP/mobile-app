@@ -1,36 +1,36 @@
 import { describe, expect, it } from 'vitest';
 
-import en from '@/i18n/en';
-import zhCN from '@/i18n/zh-CN';
-import { format, translate } from '@/i18n/dictionaries';
+import { locales, messageOf, strings, translator, type Entry } from '@/i18n/strings';
 
-describe('dictionaries', () => {
-  it('give English the same keys as zh-CN', () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(zhCN).sort());
+const CJK = /[㐀-鿿]/u;
+
+describe('interface strings', () => {
+  it('give both languages a non-empty string or a function for every key', () => {
+    for (const entry of Object.values(strings) as Entry<readonly unknown[]>[]) {
+      for (const locale of locales) {
+        const message = messageOf(entry, locale);
+        if (typeof message === 'string') expect(message.trim().length).toBeGreaterThan(0);
+        else expect(typeof message).toBe('function');
+      }
+    }
   });
 
-  it('leave no English string empty', () => {
-    for (const value of Object.values(en)) {
-      if (typeof value === 'string') expect(value.trim().length).toBeGreaterThan(0);
+  it('keep Chinese out of the English strings', () => {
+    for (const [key, entry] of Object.entries(strings) as [string, Entry<readonly unknown[]>][]) {
+      if (typeof entry.en === 'string') expect(entry.en as string, key).not.toMatch(CJK);
     }
   });
 });
 
-describe('translate', () => {
+describe('translator', () => {
   it('returns plain strings in the asked language', () => {
-    expect(translate('zh-CN', 'log.miss')).toBe('尿错地方');
-    expect(translate('en', 'log.miss')).toBe('Elsewhere');
+    expect(translator('zh-CN')('log.miss')).toBe('尿错地方');
+    expect(translator('en')('log.miss')).toBe('Elsewhere');
   });
 
   it('passes arguments to entries that are functions', () => {
-    expect(translate('zh-CN', 'today.stage', 1)).toBe('观察期 · 第 1 天');
-    expect(translate('en', 'streak.label', 3)).toBe('3 days in a row (self-reported, no sensors yet)');
-  });
-});
-
-describe('format', () => {
-  it('calls a function entry and passes a string through', () => {
-    expect(format((n: number) => `day ${n}`, [4])).toBe('day 4');
-    expect(format('plain', [])).toBe('plain');
+    expect(translator('zh-CN')('stage.withDay', 1)).toBe('第 1 天');
+    expect(translator('en')('streak.label', 3)).toBe('3 days in a row (self-reported, no sensors yet)');
+    expect(translator('en')('now.unit.hours', 20)).toBe('h 20 min');
   });
 });

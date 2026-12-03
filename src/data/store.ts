@@ -17,6 +17,7 @@ export const StoreKey = {
   journeyProgress: 'journeyProgress',
   settings: 'settings',
   chatThreads: 'chatThreads',
+  onboarding: 'onboarding',
 } as const;
 
 export type StoreKeyName = (typeof StoreKey)[keyof typeof StoreKey];

@@ -1,49 +1,97 @@
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
 import { color } from '../tokens';
 
-type IconProps = { color?: string; size?: number };
-
 /**
  * Line icons on a 24px grid: 2px cocoa stroke, round caps and joins (UI.md section 12).
- * They are decorative: the tappable element around each one carries the accessibility label.
+ * They are decorative. The tappable element around each one carries the accessibility label.
  */
-const base = (p: IconProps) => ({
-  width: p.size ?? 24,
-  height: p.size ?? 24,
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: p.color ?? color.cocoa,
-  strokeWidth: 2,
-  strokeLinecap: 'round' as const,
-  strokeLinejoin: 'round' as const,
-});
+const circle = (cx: number, cy: number, r: number) =>
+  `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`;
 
-export const HouseIcon = (p: IconProps) => (
-  <Svg {...base(p)}>
-    <Path d="M4 11.2 12 4.5l8 6.7V20H4z" />
-    <Path d="M9.5 20v-4.2a2.5 2.5 0 0 1 5 0V20" />
-  </Svg>
-);
+const dot = (x: number, y: number) => `M${x} ${y}h.01`;
 
-export const RouteIcon = (p: IconProps) => (
-  <Svg {...base(p)}>
-    <Path d="M6.5 18.5c7 0-1-13 11-13" />
-    <Circle cx="5.5" cy="18.5" r="2" />
-    <Circle cx="18.5" cy="5.5" r="2" />
-  </Svg>
-);
+export const GLYPHS = {
+  house: ['M4 11.2 12 4.5l8 6.7V20H4z', 'M9.5 20v-4.2a2.5 2.5 0 0 1 5 0V20'],
+  box: ['M3 8.5h18V20H3z', 'M3 8.5 5.5 4h13l2.5 4.5', 'M12 8.5V20', 'M9.5 12.5h5'],
+  door: ['M6 21V4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21', 'M3.5 21h17', dot(14.5, 12.5)],
+  eye: ['M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z', circle(12, 12, 2.8)],
+  paw: [
+    `M4.6 8.2a1.6 2.2 0 1 0 0 4.4 1.6 2.2 0 0 0 0-4.4z`,
+    `M9.4 3.6a1.7 2.3 0 1 0 0 4.6 1.7 2.3 0 0 0 0-4.6z`,
+    `M14.6 3.6a1.7 2.3 0 1 0 0 4.6 1.7 2.3 0 0 0 0-4.6z`,
+    `M19.4 8.2a1.6 2.2 0 1 0 0 4.4 1.6 2.2 0 0 0 0-4.4z`,
+    'M12 10.6c-2.9 0-5.6 2.7-5.6 5.1 0 1.7 1.3 2.6 2.8 2.3.9-.2 1.8-.6 2.8-.6s1.9.4 2.8.6c1.5.3 2.8-.6 2.8-2.3 0-2.4-2.7-5.1-5.6-5.1z',
+  ],
+  clipboard: ['M8.5 4.5h7v3h-7z', 'M6 6H5v15h14V6h-1', 'M8.5 12.5h7', 'M8.5 16.5h4.5'],
+  moon: ['M20 14.5A8.3 8.3 0 0 1 9.5 4a8.3 8.3 0 1 0 10.5 10.5z'],
+  clock: [circle(12, 12, 8.5), 'M12 7.5V12l3 2'],
+  bubble: ['M4 5h16v11H9.5L4.5 19.5V5z'],
+  timer: ['M6.5 3h11', 'M6.5 21h11', 'M7.5 3v3c0 3 4.5 3.5 4.5 6s-4.5 3-4.5 6v3', 'M16.5 3v3c0 3-4.5 3.5-4.5 6s4.5 3 4.5 6v3'],
+  droplet: ['M12 3.5c3 3.8 5.8 6.8 5.8 10.5a5.8 5.8 0 0 1-11.6 0c0-3.7 2.8-6.7 5.8-10.5z'],
+  expand: ['M9.5 4.5h-5v5', 'M14.5 4.5h5v5', 'M9.5 19.5h-5v-5', 'M14.5 19.5h5v-5'],
+  calendar: ['M4.5 5.5h15V20h-15z', 'M4.5 10h15', 'M8.5 3.5v4', 'M15.5 3.5v4'],
+  briefcase: ['M4 8.5h16V20H4z', 'M9 8.5v-3h6v3', 'M4 13h16'],
+  treat: [circle(12, 12, 8), dot(9, 10), dot(14.5, 9), dot(11, 14.5), dot(15, 13.5)],
+  tree: ['M12 3.5 17 10h-3l4 6H6l4-6H7z', 'M12 16v4.5'],
+  truck: ['M3.5 7h11v9.5h-11z', 'M14.5 10.5h3.5l2.5 3v3h-6z', circle(7.5, 18, 1.6), circle(17.5, 18, 1.6)],
+  plus: ['M9.5 4.5h5V9H19v5h-4.5v4.5h-5V14H5V9h4.5z'],
+  shield: ['M12 3.5 19.5 6v5.5c0 4.5-3.5 7.5-7.5 8.5-4-1-7.5-4-7.5-8.5V6z', 'M9 12l2 2 4-4.5'],
+  people: [circle(9, 8, 3), 'M3.5 19.5c0-3.3 2.4-5.5 5.5-5.5s5.5 2.2 5.5 5.5', 'M16 5.6a3 3 0 0 1 0 5.8', 'M17 14.3c2.3.7 3.6 2.6 3.6 5.2'],
+  crate: ['M4 6h16v13H4z', 'M8 6v13', 'M12 6v13', 'M16 6v13'],
+  hand: [
+    'M7.5 12V6.2a1.4 1.4 0 0 1 2.8 0V11',
+    'M10.3 11V4.6a1.4 1.4 0 0 1 2.8 0V11',
+    'M13.1 11V6.2a1.4 1.4 0 0 1 2.8 0v6.3',
+    'M15.9 12.5v-.9a1.4 1.4 0 0 1 2.8 0v3.4c0 3.9-2.4 6.5-6.2 6.5-3.2 0-5-1.7-6.4-4.8l-1.3-3a1.4 1.4 0 0 1 2.4-1.4l.8 1.2',
+  ],
+  target: [circle(12, 12, 8), circle(12, 12, 3)],
+  star: ['M12 3.5l2.5 5.4 5.9.7-4.4 4 1.2 5.9-5.2-2.9-5.2 2.9 1.2-5.9-4.4-4 5.9-.7z'],
+  heart: ['M12 20s-7.5-4.7-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.3-7.5 10-7.5 10z'],
+  tooth: [
+    'M7.5 3.5c1.7-1.2 3 0 4.5 0s2.8-1.2 4.5 0c2.2 1.7 1.8 4.6.9 7.5-.9 3-1.3 9.5-2.9 9.5s-1.5-5.5-2.5-5.5-1 5.5-2.6 5.5-2-6.5-2.9-9.5c-.9-2.9-1.2-5.8 1-7.5z',
+  ],
+  route: ['M6.5 18.5c7 0-1-13 11-13', circle(5.5, 18.5, 2), circle(18.5, 5.5, 2)],
+  book: ['M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5z', 'M19 18H7.5A2.5 2.5 0 0 0 5 20.5'],
+  dog: ['M7 9.5 5 5l4.2 1.6a7.5 7.5 0 0 1 5.6 0L19 5l-2 4.5a6.5 6.5 0 1 1-10 0z', dot(9.8, 13.2), dot(14.2, 13.2)],
+  bell: ['M6.5 16.5v-6a5.5 5.5 0 0 1 11 0v6l1.5 2h-14z', 'M10 20.5a2 2 0 0 0 4 0'],
+  check: ['M5 12.5l4.5 4.5L19 7.5'],
+  lock: ['M6.5 11h11v9.5h-11z', 'M8.5 11V8a3.5 3.5 0 0 1 7 0v3'],
+  chevron: ['M9 6l6 6-6 6'],
+  search: [circle(10.5, 10.5, 6.5), 'M15.5 15.5 20.5 20.5'],
+  chat: ['M4 5.5h16v11h-9L6.5 20v-3.5H4z', dot(8.5, 11), dot(12, 11), dot(15.5, 11)],
+  gear: [circle(12, 12, 3), 'M12 3v2.5', 'M12 18.5V21', 'M3 12h2.5', 'M18.5 12H21', 'M5.6 5.6l1.8 1.8', 'M16.6 16.6l1.8 1.8', 'M5.6 18.4l1.8-1.8', 'M16.6 7.4l1.8-1.8'],
+  back: ['M14.5 6l-6 6 6 6'],
+  out: ['M8 16 16 8', 'M9.5 8H16v6.5'],
+  info: [circle(12, 12, 8.5), 'M12 11v5', dot(12, 8)],
+  download: ['M12 4v10.5', 'M7.5 11 12 15.5 16.5 11', 'M5 19.5h14'],
+  trash: ['M5 7h14', 'M9.5 7V4.5h5V7', 'M7 7l1 13.5h8L17 7'],
+  globe: [circle(12, 12, 8.5), 'M3.5 12h17', 'M12 3.5c-5 5-5 12 0 17', 'M12 3.5c5 5 5 12 0 17'],
+  list: ['M8 7h11', 'M8 12h11', 'M8 17h11', dot(4, 7), dot(4, 12), dot(4, 17)],
+  send: ['M4 12 20 4l-4 16-4.5-6.5z', 'M11.5 13.5 20 4'],
+  close: ['M6.5 6.5l11 11', 'M17.5 6.5l-11 11'],
+  clockFast: [circle(12, 13, 7.5), 'M12 9v4l2.5 1.5', 'M9.5 2.5h5'],
+  pencil: ['M4.5 19.5l4.2-1L19 8.2a2.2 2.2 0 0 0-3.7-3.7L5 14.8z', 'M13.3 7.2l3.5 3.5'],
+  refresh: ['M19.5 12a7.5 7.5 0 1 1-2.2-5.3', 'M19.5 4.5v3.5H16'],
+  syringe: ['M18 3l3 3', 'M15.5 5.5 18.5 8.5', 'M6.5 17.5l-4 4', 'M8 16l8-8 2.5 2.5-8 8z', 'M12.5 7.5l4 4'],
+  moonStar: ['M20 14.5A8.3 8.3 0 0 1 9.5 4a8.3 8.3 0 1 0 10.5 10.5z'],
+  sun: [circle(12, 12, 4), 'M12 2.5v2.5', 'M12 19v2.5', 'M2.5 12H5', 'M19 12h2.5', 'M5.3 5.3l1.8 1.8', 'M16.9 16.9l1.8 1.8', 'M5.3 18.7l1.8-1.8', 'M16.9 7.1l1.8-1.8'],
+} as const;
 
-export const BookIcon = (p: IconProps) => (
-  <Svg {...base(p)}>
-    <Path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5z" />
-    <Path d="M19 18H7.5A2.5 2.5 0 0 0 5 20.5" />
-  </Svg>
-);
+export type GlyphName = keyof typeof GLYPHS;
 
-export const DogIcon = (p: IconProps) => (
-  <Svg {...base(p)}>
-    <Path d="M7 9.5 5 5l4.2 1.6a7.5 7.5 0 0 1 5.6 0L19 5l-2 4.5a6.5 6.5 0 1 1-10 0z" />
-    <Path d="M9.8 13.2h.01M14.2 13.2h.01" />
-  </Svg>
-);
+type Props = {
+  name: GlyphName;
+  size?: number;
+  color?: string;
+};
+
+export function Glyph({ name, size = 24, color: ink = color.cocoa }: Props) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      {GLYPHS[name].map((d) => (
+        <Path key={d} d={d} />
+      ))}
+    </Svg>
+  );
+}

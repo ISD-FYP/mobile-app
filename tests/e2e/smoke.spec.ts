@@ -3,6 +3,31 @@ import { expect, test } from '@playwright/test';
 // The first bundle from the dev server can take a while, so every first lookup waits long.
 const firstStart = { timeout: 180_000 };
 
+/** These shell tests start after onboarding. Feature tests cover the onboarding flow itself. */
+test.beforeEach(async ({ page }) => {
+  const now = new Date();
+  const date = (daysAgo: number) => new Date(now.getTime() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+  await page.addInitScript(
+    ({ dog, routine }) => {
+      localStorage.setItem('dog', JSON.stringify(dog));
+      localStorage.setItem('routine', JSON.stringify(routine));
+    },
+    {
+      dog: {
+        id: 'dog-e2e',
+        name: 'Mochi',
+        birthDate: date(56),
+        sizeGroup: 'small',
+        vaccineStatus: 'partial',
+        neutered: 'no',
+        arrivedOn: date(0),
+        createdAt: now.toISOString(),
+      },
+      routine: { wake: '07:30', bed: '22:00', meals: ['07:30', '12:30', '18:30'] },
+    },
+  );
+});
+
 test('the app opens on Today with four tabs and no horizontal scroll (SHELL-01)', async ({ page }) => {
   await page.goto('/');
 

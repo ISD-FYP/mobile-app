@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, View, type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { border, color, radius, space } from '../tokens';
 import { Button } from './Button';
@@ -17,6 +17,8 @@ type Base = {
   /** One line of instruction. */
   line: string;
   style?: StyleProp<ViewStyle>;
+  /** Overrides for the big number, for a word instead of a countdown. */
+  valueStyle?: StyleProp<TextStyle>;
 };
 
 type Props = Base &
@@ -59,6 +61,7 @@ export function NowCard({
   onPress,
   result = '',
   style,
+  valueStyle,
 }: Props) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
@@ -91,7 +94,7 @@ export function NowCard({
         {kicker}
       </T>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' }}>
-        <T kind="display" tone={textTone}>
+        <T kind="display" tone={textTone} style={valueStyle}>
           {value}
         </T>
         {unit ? (

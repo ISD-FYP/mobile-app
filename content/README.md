@@ -1,78 +1,74 @@
 # 内容目录
 
-App 的知识库和 Journey 卡片从团队 Notion 材料导入，一张卡一个 Markdown。Notion 是 source of truth：改内容先改 Notion，再重新导入。
+App 的知识库和 Journey 卡片来自团队 Notion 材料。Notion 是 source of truth：改内容先改 Notion，再重新导入。当前实现为了界面走查会装入草稿，草稿不等于已经过内容审核。
 
 ## 目录
 
 ```
 content/
-  README.md          本文件
-  sources.yml        文献库 25 份的 id、标题、链接、核对状态
-  kb/                知识库卡，按模块分目录
-  journey/           Journey 卡，按阶段分目录
+  README.md                 本文件
+  sources.json              来源的 id、标题、公开链接或 Notion 链接
+  journey.ts                Journey 的 19 张教案卡和路线分节
+  setup.ts                  布置要点、装备清单和上班时段说明
+scripts/
+  import-guide.mjs          把攻略 Markdown 拆成知识库卡
+src/content/
+  generated/kb.json         生成的 21 张知识库卡，提交进仓库
+  index.ts                  Markdown 解析和本机搜索
+  faq.ts                    离线预设问答
+  sources.ts                来源读取
 ```
 
-## 卡片格式
+## 知识库导入
 
-frontmatter 必填字段：
+先从 Notion 导出最新攻略，再跑：
+
+```bash
+node scripts/import-guide.mjs --guide=/path/to/puppy-guide.md
+```
+
+脚本产出 `src/content/generated/kb.json`：五张时间线卡、九张训练模块卡、六张冲突点卡，另有一张各来源一致点卡。生成的 JSON 要提交，`pnpm build` 不依赖 Notion，也不访问网络。
+
+导入后把 diff 给用户看。用户过内容，数字和出处请 Retriever 核。当前 JSON 没有逐卡审核状态，整份生成文件在用户过目之前都按草稿对待。
+
+攻略以后更新也是同一条流程：先改 Notion，重新导出，重新生成，diff 给用户看。不做自动同步。
+
+## Journey 教案卡
+
+`content/journey.ts` 里一张卡一个对象，字段包括：
 
 | 字段 | 说明 |
 | --- | --- |
-| `id` | 全局唯一，如 `kb.housetraining`、`journey.preparation.01` |
-| `title` | 标题 |
-| `module` | 所属模块或阶段 |
-| `status` | `draft` 或 `reviewed`。构建只装 `reviewed` 的卡 |
-| `notion` | 来源页的 `page_id` 和 `url`，加 `fetched_at`（抓取日期） |
-| `sources` | 数组，每项 `{ id, verification }`。`verification` 取 `read`（已读原文）、`paraphrased`（转述）、`unverified`（未核实），沿用 Corgi 分稿的标记口径 |
+| `id`、`track`、`unit` | 卡片 id、主线或选修、所属阶段 |
+| `title`、`icon` | tile 上的标题和图标 |
+| `goal`、`steps`、`reward`、`pass` | 目标、主人分步动作、奖励时机、通过标准 |
+| `passIsTeamDefault` | 通过标准里的数字是团队设定时标出来 |
+| `read` | 深入阅读的知识库卡 id |
+| `sources` | 来源 id 和这条来源支持哪一句 |
+| `status` | `draft` 或 `reviewed`，目前全部是 `draft` |
 
-journey 卡多一个 `trigger`：按月龄、到家周数、阶段、天数解锁。`sources.yml` 里登记过的来源才能被 `sources` 引用，`scripts/check-content.mjs` 会查。
+主线五段：到家前、观察期、建立期、扩区期、巩固期。界面上一张卡一块 tile，左右交替向下。当前阶段以前的主线卡可以打卡，未解锁的卡仍能阅读，选修卡不受主线阶段限制。
 
-示例：
+五段来自三处材料的合并：设计页的时间线、Corgi 分稿 1.5 的引擎状态、本地 `trainer-curriculum-research-2026-11-18.md` 的主线。「第 1 周习惯建立」和「第 2 周主动训练」归进建立期，扩区期对应 streak 达标后。并法和正文都要在内容审核时确认。
 
-```markdown
----
-id: kb.housetraining.signals
-title: 排泄前兆信号
-module: kb.housetraining
-status: draft
-notion:
-  page_id: 41fa71a369b181dfa525db32865bfa2e
-  url: https://app.notion.com/p/41fa71a369b181dfa525db32865bfa2e
-  fetched_at: 2026-12-03
-sources:
-  - id: akc-potty
-    verification: read
----
-（正文）
+## 来源和自动检查
+
+知识库、教案、Setup 和排程规则引用的来源 id 必须能在 `content/sources.json` 里找到。公开文献给原链，团队材料给 Notion 链接。`tests/unit/content.test.ts` 会检查来源、知识库卡数量、卡片之间的链接、搜索和部分红线措辞。
+
+改内容后跑：
+
+```bash
+pnpm test
+pnpm typecheck
+pnpm build
 ```
-
-## 导入和审查流程
-
-1. 用 Notion 读出材料，整理成 `status: draft` 的卡
-2. 用户过内容；数字和出处请 Retriever 核
-3. 通过后把 `status` 改成 `reviewed`，跑 `scripts/build-content.mjs` 生成 `cards.json`
-4. 攻略以后更新：先改 Notion，重新导出，diff 给用户看，再更新 reviewed
 
 ## 红线检查清单（KB-05）
 
-导入和改卡时逐条过：
+自动检查不能替代逐条人工审查。导入和改卡时过一遍：
 
 1. 全文不含惩罚类建议：打、骂、弹鼻、喷水、电击、吓阻的声音都不出现。「中断」类动作写成「平静中断（拍手或 oh-oh，不吓不骂），立刻带到定点」，AKC 和 SF SPCA 口径
 2. Retriever 已核对推翻的说法不进内容：「排泄后 1 到 3 秒给零食」（没有原文，AKC 写的是「立即」）；「搬家或换环境后退步 1 到 2 周」（原文没写）；「文献说每月称一次」（没核到出处）
 3. 每个数字必须有来源和核对状态；转述要标转述
-4. 来源冲突两边并列写，不替读者选边（如憋尿的两套口径、社会化课的疫苗门槛）
+4. 来源冲突两边并列写，不替读者选边，如憋尿的两套口径、社会化课的疫苗门槛
 5. 训犬师访谈（Yuki 页）的内容标注为「训犬师口径」，和文献口径分开呈现
-
-## 教案卡格式（journey 卡正文）
-
-照本地 golden standard 稿的格式：目标 / 主人分步动作 / 奖励时机 / 通过标准 / 来源。
-
-## 五个阶段的并法（待用户过目）
-
-到家前、观察期、建立期、扩区期、巩固期。来源是三处的合并：
-
-- 设计页「幼犬训练辅助延伸」的时间线：到家前、1 到 3 天、第 1 周、第 2 周到学会、长期巩固
-- Corgi 分稿 1.5 的引擎状态：观察期（1 到 3 天）、建立期、扩区期、退回
-- 本地 `trainer-curriculum-research-2026-11-18.md` 的主线：到日前 setup、Day 1-3 观察期、Week 1 习惯建立、Week 2+ 主动训练、streak 达标扩区、长期巩固
-
-合并时把「第 1 周习惯建立」和「第 2 周主动训练」都归进建立期，扩区期对应 streak 达标后。并得对不对，过内容时定。

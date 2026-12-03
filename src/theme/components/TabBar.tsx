@@ -5,14 +5,9 @@ import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import { useT } from '@/i18n';
 import { border, color, layout, space } from '../tokens';
 import { T } from './Text';
-import { BookIcon, DogIcon, HouseIcon, RouteIcon } from './icons';
+import { Glyph, type GlyphName } from './icons';
 
-const icons: Record<string, (props: { color: string }) => React.JSX.Element> = {
-  today: HouseIcon,
-  journey: RouteIcon,
-  kb: BookIcon,
-  dog: DogIcon,
-};
+const icons: Record<string, GlyphName> = { today: 'house', journey: 'route', kb: 'book', dog: 'dog' };
 
 const labelKeys: Record<string, 'tab.today' | 'tab.journey' | 'tab.kb' | 'tab.dog'> = {
   today: 'tab.today',
@@ -48,7 +43,6 @@ export function TabBar({ state, navigateToTab, insets, style }: Props) {
     >
       {state.routes.map((route, index) => {
         const active = index === state.index;
-        const Icon = icons[route.name];
         const label = t(labelKeys[route.name] ?? 'tab.today');
         const ink = active ? color.baseContent : color.mute;
 
@@ -72,7 +66,7 @@ export function TabBar({ state, navigateToTab, insets, style }: Props) {
                 backgroundColor: active ? color.base200 : 'transparent',
               }}
             >
-              {Icon ? <Icon color={ink} /> : null}
+              <Glyph name={icons[route.name] ?? 'paw'} color={ink} />
             </View>
             <T kind="label" tone={active ? 'ink' : 'mute'} style={{ fontSize: 11, fontWeight: '600', letterSpacing: 0 }}>
               {label}

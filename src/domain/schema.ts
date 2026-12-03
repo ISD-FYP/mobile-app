@@ -83,10 +83,39 @@ export const JourneyProgressSchema = z.array(
   }),
 );
 
+export const DemoClockSchema = z.object({
+  enabled: z.boolean(),
+  /** Virtual time of day the clock was (re)started from, "HH:mm". Shown in the demo tag. */
+  startAt: timeOfDay,
+  /** Virtual milliseconds per real millisecond. */
+  speed: z.number().positive().max(1000),
+  /** Virtual time at (re)start. */
+  epoch: timestamp,
+  /** Real time at (re)start. */
+  realStart: timestamp,
+});
+
 export const SettingsSchema = z.object({
   locale: z.enum(['zh-CN', 'en']),
   notificationsEnabled: z.boolean(),
-  demoClock: z.object({ enabled: z.boolean(), startAt: timeOfDay, speed: z.number().positive() }).optional(),
+  /** Ids of setup items the owner has ticked (SETUP-01). */
+  setupChecks: z.array(z.string()).default([]),
+  demoClock: DemoClockSchema.optional(),
+});
+
+/** Answers given so far in onboarding, so leaving and coming back resumes where the owner stopped. */
+export const OnboardingDraftSchema = z.object({
+  step: z.number().int().nonnegative().optional(),
+  name: z.string().trim().max(40).optional(),
+  weeks: z.number().int().min(4).max(104).optional(),
+  sizeGroup: z.enum(sizeGroups).optional(),
+  vaccineStatus: z.enum(vaccineStatuses).optional(),
+  neutered: z.enum(neuterStates).optional(),
+  arrival: z.enum(['today', 'days', 'notYet']).optional(),
+  daysAtHome: z.number().int().min(0).max(365).optional(),
+  wake: timeOfDay.optional(),
+  bed: timeOfDay.optional(),
+  meals: z.array(timeOfDay).min(1).max(4).optional(),
 });
 
 /** The export file: one JSON with a schema version, so an import can migrate (PROFILE-03). */
@@ -113,6 +142,12 @@ export type Stage = PlanState['stage'];
 export type Alert = z.infer<typeof AlertSchema>;
 export type JourneyProgress = z.infer<typeof JourneyProgressSchema>;
 export type Settings = z.infer<typeof SettingsSchema>;
+export type OnboardingDraft = z.infer<typeof OnboardingDraftSchema>;
+export type DemoClock = z.infer<typeof DemoClockSchema>;
 export type ExportEnvelope = z.infer<typeof ExportEnvelopeSchema>;
 
-export const defaultSettings: Settings = { locale: 'zh-CN', notificationsEnabled: true };
+export const defaultSettings: Settings = { locale: 'zh-CN', notificationsEnabled: true, setupChecks: [] };
+
+export function initialPlan(now: number): PlanState {
+  return { stage: 'observe', openZones: ['pen'], reminderIntervalMin: 60, streakDays: 0, updatedAt: new Date(now).toISOString() };
+}

@@ -1,6 +1,10 @@
 import { Redirect } from 'expo-router';
 
-/** Home. Onboarding lives here from step 3 (PROFILE-01); for now it goes straight to today. */
+import type { Dog } from '@/domain/schema';
+import { StoreKey, useStored } from '@/data/store';
+
+/** Home. No profile yet leads to onboarding; otherwise today. */
 export default function Index() {
-  return <Redirect href="/today" />;
+  const dog = useStored<Dog>(StoreKey.dog);
+  return <Redirect href={dog ? '/today' : '/onboarding'} />;
 }
