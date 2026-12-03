@@ -1,20 +1,61 @@
 # Mobile App（主人端）仓库上下文
 
-ISD FYP（ISDN 4001 Group 7）主人端 App 的仓库。项目整体背景、Notion 权限规则、文风规则在上级目录 `../CLAUDE.md`，在这个目录开 session 会自动带上，不用复制。
+ISD FYP（ISDN 4001 Group 7）主人端 App 的仓库，品牌名 Puppy's Corner。项目整体背景、Notion 权限规则、文风规则在上级目录 `../CLAUDE.md`，在这个目录开 session 会自动带上，不用复制。
 
 ## 这个 App 是什么
 
 面向新手养狗主人的辅导 App：Setup 引导、Journey 路线图、时间表版记录（今日）、知识库、AI 问答。定位是「四方案对比」里 A 到 K 共用的底座，不预设方案；设备功能等中枢和传感器。
 
-分层（2026-12-02 起）：全部功能不依赖中枢独立跑。中枢接入后，今日、记录、提醒从设备数据来，手记变成纠错（接口对应见 `docs/adr/0003`）。
+分层：全部功能不依赖中枢独立跑。中枢接入后，今日、记录、提醒从设备数据来，手记变成纠错（接口对应见 `docs/adr/0003`）。
 
 时间线：2026-12-16 final pre 交 P0 演示（PRD 见 `docs/prd.md`），2027-04 final presentation。
 
-## 技术栈（2026-12-02 定，细节见 `docs/adr/0001`）
+## 技术栈
 
-Expo（React Native）+ TypeScript。一份代码出 iOS、Android、网页；12-16 主演示走浏览器里的手机宽度视图（react-native-web），模拟器用 Expo Go。存储用 AsyncStorage 文档式存储。路由 expo-router，界面 token 按 `../design-guideline/UI.md`（v5，Puppy's Corner：圆角卡片、cocoa 描边、平涂，主色用深一档的陶土色）。
+Expo SDK 58（React Native 0.88、React 19.3）+ TypeScript，细节见 `docs/adr/0001`。一份代码出 iOS、Android、网页；12-16 主演示走浏览器里的手机宽度视图，模拟器用 Expo Go。
 
-命令：骨架搭好后补到这里。
+- 路由 expo-router，目录 `app/`
+- 存储 AsyncStorage 2.2.0 上的文档式存储（`src/data/store.ts`），一个 key 一份 JSON，进出都用 zod 校验
+- 界面 token 在 `src/theme/tokens.ts`，色值的来源是 `../design-guideline/UI.md`。组件不写死颜色
+- 字体：Nunito 400/700/800 和 Fraunces 700/900 的 TTF 在 `assets/fonts/`，用 expo-font 的「一个字体族多个字面」写法在 `app/_layout.tsx` 里注册；中文走系统字体
+- 双语：`src/i18n/`，zh-CN 是源字典，en 必须有同样的 key（有单测盯着）
+- 界限：`src/domain/` 不碰 React Native 和 IO，单测都在这里
+
+依赖版本以 SDK 为准：新加原生相关的包用 `pnpm exec expo install <包名>`，不要手填注册表上的最新版。
+
+## 命令
+
+都在本目录下跑：
+
+```bash
+pnpm install
+pnpm web          # 网页版，会自动开浏览器
+pnpm ios          # iOS 模拟器里的 Expo Go
+pnpm test         # vitest，tests/unit
+pnpm typecheck    # tsc --noEmit
+pnpm lint         # expo lint
+pnpm build        # expo export --platform web，输出 dist/
+pnpm e2e          # Playwright，tests/e2e，桌面和手机两种视口
+```
+
+提交前跑 `typecheck`、`lint`、`test`、`build`。
+
+## 做到哪了
+
+2026-12-03：骨架完成。根布局、四个 tab、主题组件（卡片、按钮、胶囊、狗屋卡片、爪印、底栏）、双语、存储、时钟、单测和端到端测试都在。今日页用的是写死的样例数据。
+
+接下来按 `docs/prd.md` 第 8 节的顺序：建档（PROFILE-01、02），今日（TODAY-01 到 05），知识库，Journey，Setup，设置，问答。功能清单在 `docs/features.md`，做完一条把状态列改成「做完」。
+
+## 踩过的坑
+
+- AsyncStorage 只能用 2.2.0（SDK 58 内置的版本）。3.x 要一个 Expo Go 里没有的原生模块，报 `Native module is null, cannot access legacy storage`。网页测试发现不了这个问题，上模拟器才暴露。
+- SDK 58 的底栏组件拿到的属性是 `state`、`navigateToTab`、`insets`，没有 `navigation`。类型从 `expo-router/build/layouts/Tabs` 导入，主入口不导出它。
+- 网页端不会把 `accessibilityState` 转成 aria 属性，要直接写 `aria-selected`、`aria-checked`。
+- RN 0.88 的 `react-native` 包不再导出 `useState`，从 `react` 导入。
+- 给 react-native-svg 的组件传 `accessibilityElementsHidden` 会透传到 DOM 并报错，开发环境的报错浮层会盖住底栏。
+- 沙盒里 `expo start --ios` 会在探测模拟器界面时失败（它用 AppleScript）。绕法：`xcrun simctl boot <udid>`，再 `xcrun simctl openurl <udid> "exp://127.0.0.1:8091?__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1"`，截图用 `xcrun simctl io <udid> screenshot`。Expo Go 已经装在 iPhone 17 Pro 模拟器里。
+- 起开发服务器不要带 `CI=1`（会关掉文件监听），也不要带 `--web`（会自动开浏览器）。
+- `dist/`、`.expo/`、`expo-env.d.ts`、`test-results/` 都已 gitignore。
 
 ## 红线
 
@@ -46,4 +87,5 @@ Expo（React Native）+ TypeScript。一份代码出 iOS、Android、网页；12
 
 - specs 在 `docs/`（prd、features、ia、adr），定稿后同步一份到 Notion 并回写链接
 - 内容卡在 `content/`，格式和审查流程见 `content/README.md`；构建只装 `status: reviewed` 的卡，导入稿先给用户过目
+- 当前工作在分支 `feat/v0.1-basics` 上，main 停在 12-02 的骨架提交
 - 仓库还没推 GitHub；推了之后把链接补进 Notion 任务「Mobile App 功能规划与 specs」
