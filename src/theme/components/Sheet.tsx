@@ -23,7 +23,23 @@ export function Sheet({ visible, onClose, title, children, style }: Props) {
     <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose} accessibilityViewIsModal>
       {/* The backdrop only dismisses. It is not a button, because the sheet inside has buttons of its own. */}
       <Pressable onPress={onClose} accessible={false} style={{ flex: 1, backgroundColor: 'rgba(45, 37, 30, 0.45)', justifyContent: 'flex-end' }}>
-        <Pressable style={[{ backgroundColor: color.card, borderTopLeftRadius: radius.box, borderTopRightRadius: radius.box, borderTopWidth: border.emphasis, borderColor: color.cocoa, paddingBottom: Math.max(insets.bottom, space.l) }, style]}>
+        <Pressable
+          testID="sheet"
+          style={[
+            {
+              width: '100%',
+              maxWidth: layout.maxWidth,
+              alignSelf: 'center',
+              backgroundColor: color.card,
+              borderTopLeftRadius: radius.box,
+              borderTopRightRadius: radius.box,
+              borderTopWidth: border.emphasis,
+              borderColor: color.cocoa,
+              paddingBottom: Math.max(insets.bottom, space.l),
+            },
+            style,
+          ]}
+        >
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space.l, paddingHorizontal: layout.screenPadding }}>
             <T kind="heading" style={{ fontSize: 20 }}>
               {title}

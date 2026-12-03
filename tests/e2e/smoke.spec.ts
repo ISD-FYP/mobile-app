@@ -66,3 +66,24 @@ test('the interface switches to English and remembers it after a reload (SHELL-0
   await expect(page.getByRole('tab', { name: 'Today' })).toBeVisible(firstStart);
   await expect(page.getByRole('tab', { name: '今日' })).toHaveCount(0);
 });
+
+test('bottom sheets stay centered within the mobile column', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '现在带它去' }).click(firstStart);
+
+  const sheet = page.getByTestId('sheet');
+  await expect(sheet).toBeVisible();
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error('The viewport has no layout bounds');
+
+  // Wait for the slide-in animation to finish, then check the whole sheet is on screen.
+  await expect.poll(async () => {
+    const bounds = await sheet.boundingBox();
+    return bounds ? bounds.y + bounds.height : Number.POSITIVE_INFINITY;
+  }).toBeLessThanOrEqual(viewport.height);
+
+  const box = await sheet.boundingBox();
+  if (!box) throw new Error('The sheet has no layout bounds');
+  expect(box.width).toBeLessThanOrEqual(430);
+  expect(box.x).toBeCloseTo((viewport.width - box.width) / 2, 0);
+});
