@@ -32,6 +32,7 @@ export function TabBar({ state, navigateToTab, insets, style }: Props) {
         {
           flexDirection: 'row',
           height: layout.tabBarHeight + insets.bottom,
+          paddingTop: space.s,
           paddingBottom: Math.max(insets.bottom, space.m),
           paddingHorizontal: space.s,
           backgroundColor: color.card,
