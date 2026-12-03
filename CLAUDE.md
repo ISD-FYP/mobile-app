@@ -4,25 +4,30 @@ ISD FYP（ISDN 4001 Group 7）主人端 App 的仓库。项目整体背景、Not
 
 ## 这个 App 是什么
 
-面向新手养狗主人的辅导 App。框架是 2026-12-02 讨论定的口头方向，正式 PRD 在 `docs/prd.md`（还是骨架）：
+面向新手养狗主人的辅导 App：Setup 引导、Journey 路线图、时间表版记录（今日）、知识库、AI 问答。定位是「四方案对比」里 A 到 K 共用的底座，不预设方案；设备功能等中枢和传感器。
 
-- Setup 引导：接幼犬回家的环境布置（围栏、尿垫、狗窝、食盆位置）
-- 养狗 journey 路线图：按阶段教主人怎么养
-- 知识库查阅 + AI 问答：只从团队整理好的语料里答（新手攻略 + 训练文献库），带这只狗的档案；答不了的转兽医或训犬师。对应 Collie 四方案草案第十节的 F 方案
-- 设备数据页（后接）：今日、记录、提醒、连续零失误天数，页面 v0 见 Corgi 分稿 1.7 节
+分层（2026-12-02 起）：全部功能不依赖中枢独立跑。中枢接入后，今日、记录、提醒从设备数据来，手记变成纠错（接口对应见 `docs/adr/0003`）。
 
-分层：setup、journey、知识库、问答不依赖家里的中枢，要能独立跑；记录、提醒、streak 要等中枢和传感器。本 App 是「四方案对比」里 A 到 K 共用的底座，不预设方案。
+时间线：2026-12-16 final pre 交 P0 演示（PRD 见 `docs/prd.md`），2027-04 final presentation。
+
+## 技术栈（2026-12-02 定，细节见 `docs/adr/0001`）
+
+Expo（React Native）+ TypeScript。一份代码出 iOS、Android、网页；12-16 主演示走浏览器里的手机宽度视图（react-native-web），模拟器用 Expo Go。存储用 AsyncStorage 文档式存储。路由 expo-router，界面 token 按 `../design-guideline/UI.md`（v5，Puppy's Corner：圆角卡片、cocoa 描边、平涂，主色用深一档的陶土色）。
+
+命令：骨架搭好后补到这里。
 
 ## 红线
 
-- 训练内容只用奖励式方法，不出惩罚类建议（AVSAB 立场；Corgi 分稿 1.8 同）
-- 视频与原始数据不出家门。AI 问答只发问题文本和档案摘要，不发视频和身份信息（口径待最终确认）
+- 训练内容只用奖励式方法，不出惩罚类建议（AVSAB；Corgi 分稿 1.8）
+- 视频与原始数据不出家门
+- AI 问答是唯一的云例外：只发问题文本和去身份档案摘要，经本地代理，默认智谱 GLM（`docs/adr/0002`；团队口径待组会确认）
+- 不需要账号
 
-## 还没定的，动手前先问清楚
+## 还没定的
 
-1. 技术选型：手机网页（Corgi 提议由中枢提供）还是原生 / 跨平台。主人端功能要随时随地能用，和「由中枢提供网页」有张力，这是第一个要定的
-2. AI 问答的 LLM：云端 API 的隐私口径，本地小模型备选
-3. 系统方案 A 到 K 团队还没选；硬件测试 P1 到 P4 没结论
+- 升阶门槛等四个「团队设定」参数的值（`docs/prd.md` 第 10 节）
+- 12-16 之后的托管位置（静态托管加代理；仓库计划 private）
+- 问答上云的团队口径
 
 ## 必读的 Notion 页面（fetch 用 notion-isd-projects 连接）
 
@@ -33,11 +38,12 @@ ISD FYP（ISDN 4001 Group 7）主人端 App 的仓库。项目整体背景、Not
 | [个性化 refine 闭环](https://app.notion.com/p/420a71a369b181e0b777c3f27fd25a9f) | 数据需求、闭环六步 |
 | [新手养狗攻略](https://app.notion.com/p/41fa71a369b181dfa525db32865bfa2e) | journey 和知识库的内容主源 |
 | [训练文献库](https://app.notion.com/p/41fa71a369b181168bccceabfbdbdf74) | 知识库语料索引 |
-| [狗狗训练课程拆解](https://app.notion.com/p/41ca71a369b18064b486cd40e51a27f0) | journey 的四块骨架 |
+| [如厕训练决策流程图](https://app.notion.com/p/423a71a369b181db8a4ffd4f4bbc56a2) | 主循环、现场处置、六因分流、变通，分支卡的来源 |
+| [Yuki训犬师采访](https://app.notion.com/p/407a71a369b1805a9c2ddc0a5e19ddd9) | 空间管理、训练周期、上班时段痛点，Setup 内容来源 |
 | [硬件测试](https://app.notion.com/p/420a71a369b1815aa989ce9d1fd31f1c) | P1 到 P4、最小数据集 6 项 |
 
 ## 约定
 
-- specs 和功能清单在 `docs/`，定稿后同步一份到 Notion 并回写链接
-- 界面按 design-guideline 的 token（`../design-guideline/DESIGN.md`；推到 GitHub 后改成仓库链接）
+- specs 在 `docs/`（prd、features、ia、adr），定稿后同步一份到 Notion 并回写链接
+- 内容卡在 `content/`，格式和审查流程见 `content/README.md`；构建只装 `status: reviewed` 的卡，导入稿先给用户过目
 - 仓库还没推 GitHub；推了之后把链接补进 Notion 任务「Mobile App 功能规划与 specs」
