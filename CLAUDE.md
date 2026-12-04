@@ -87,5 +87,5 @@ pnpm e2e          # Playwright，tests/e2e，桌面和手机两种视口
 
 - specs 在 `docs/`（prd、features、ia、adr），定稿后同步一份到 Notion 并回写链接
 - 内容卡在 `content/`，审查流程见 `content/README.md`。Journey 卡目前都是 `draft`；知识库由 `scripts/import-guide.mjs` 生成 `src/content/generated/kb.json`。演示构建会装入草稿供界面走查，正文仍需用户和团队过审
-- `main` 和 `feat/v0.1-basics` 已同步到 12-03 的功能实现
-- 仓库还没推 GitHub；推了之后把链接补进 Notion 任务「Mobile App 功能规划与 specs」
+- `main` 和 `feat/v0.1-basics` 已同步
+- GitHub 远端是私有仓库 <https://github.com/ISD-FYP/mobile-app>，main 已推送；Notion 任务页还没补仓库链接，写入前先拿到用户批准
