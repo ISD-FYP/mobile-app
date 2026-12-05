@@ -119,9 +119,9 @@ test('device events from the hub show their source, apart from the owner’s ent
   // A device event is not an entry of the owner's, so it is not a button that opens for editing.
   await expect(page.getByRole('button', { name: /垫上出现新的热迹/ })).toHaveCount(0);
 
-  // Two streaks with two labels: the device one does not replace the self-reported one.
-  await expect(shown(page, '设备记录连续零失误 2 天')).toBeVisible();
+  // The self-reported streak stays as it is. The device streak card is off for the demo (decided 2026-12-05).
   await expect(shown(page, /^自报连续零失误 0 天$/)).toBeVisible();
+  await expect(shown(page, /设备记录连续/)).toHaveCount(0);
   await expect(shown(page, /未接传感器/)).toHaveCount(0);
 });
 

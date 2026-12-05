@@ -11,7 +11,7 @@ import { hhmm, localDateKey, localMidnight } from '@/data/clock';
 import { useHub } from '@/data/hub';
 import { useNow } from '@/data/now';
 import { useAppData } from '@/data/hooks';
-import { hubEventsOnDay, hubSawAccident, isSuspect, type HubEvent } from '@/domain/hub';
+import { hubEventsOnDay, hubSawAccident, isSuspect, SHOW_DEVICE_STREAK, type HubEvent } from '@/domain/hub';
 import { lessonStates, todaysLesson } from '@/domain/journey';
 import { arrivalDay, effectiveStage, proposalFor, waitingAfterAccident, type Proposal } from '@/domain/progression';
 import type { AnyRuleId, RuleId } from '@/domain/scheduling/rules';
@@ -318,9 +318,9 @@ function TodayBody({ dog, routine, now }: { dog: Dog; routine: Routine; now: num
               {t('streak.hint')}
             </T>
 
-            {online ? (
+            {/* The device streak means something else than the self-reported one, so it is its own card with its own label (ADR 0003). It is off for the demo (SHOW_DEVICE_STREAK). */}
+            {online && SHOW_DEVICE_STREAK ? (
               <>
-                {/* The device streak means something else than the self-reported one, so it is its own card with its own label (ADR 0003). */}
                 <Streak
                   days={hub.today.streak.days}
                   label={t('hub.streak.label', hub.today.streak.days)}

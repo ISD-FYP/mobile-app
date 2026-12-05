@@ -67,3 +67,10 @@ export const isSuspect = (event: HubEvent): boolean => event.stage !== 'confirme
 export function hubSawAccident(events: HubEvent[]): boolean {
   return events.some((e) => e.type === 'eliminate_start' && e.stage === 'confirmed' && e.zone === 'off_pad');
 }
+
+/**
+ * The device streak card is not shown for the 12-17 demo (the user decided on 2026-12-05): the rule
+ * behind its number is still a proposal. The hub keeps computing the streak and the app keeps
+ * reading it; turning this on shows the card again, unchanged.
+ */
+export const SHOW_DEVICE_STREAK = false;
