@@ -8,8 +8,10 @@ import { useT, type Translate } from '@/i18n';
 
 import { deleteEvent, logEntry, markAlerted, setStage } from '@/data/actions';
 import { hhmm, localDateKey, localMidnight } from '@/data/clock';
+import { useHub } from '@/data/hub';
 import { useNow } from '@/data/now';
 import { useAppData } from '@/data/hooks';
+import { hubEventsOnDay, hubSawAccident, isSuspect, type HubEvent } from '@/domain/hub';
 import { lessonStates, todaysLesson } from '@/domain/journey';
 import { arrivalDay, effectiveStage, proposalFor, waitingAfterAccident, type Proposal } from '@/domain/progression';
 import type { AnyRuleId, RuleId } from '@/domain/scheduling/rules';
@@ -52,9 +54,33 @@ function ruleIds(kind: WindowKind, ruleId: RuleId): AnyRuleId[] {
 }
 
 const byTime = (a: Event, b: Event) => a.ts.localeCompare(b.ts);
-const timeOf = (event: Event) => hhmm(Date.parse(event.ts));
+const timeOf = (event: { ts: string }) => hhmm(Date.parse(event.ts));
 
-/** Today (TODAY-02 to 05): what to do now, the day's windows, one-tap logging, and the streak. */
+type DeviceLineKey = 'hub.event.warmOnPad' | 'hub.event.warmOffPad' | 'hub.event.warm' | 'hub.event.seenOnPad' | 'hub.event.seenOffPad' | 'hub.event.seen' | 'hub.event.suspect' | 'hub.event.signal' | 'hub.event.end';
+type SourceKey = 'hub.source.thermal' | 'hub.source.camera' | 'hub.source.scale' | 'hub.source.feeder' | 'hub.source.owner';
+const sourceKey: Record<HubEvent['source'], SourceKey> = {
+  thermal: 'hub.source.thermal',
+  camera: 'hub.source.camera',
+  scale: 'hub.source.scale',
+  feeder: 'hub.source.feeder',
+  owner: 'hub.source.owner',
+};
+const NO_DEVICE_EVENTS: HubEvent[] = [];
+
+/** What a device event says in the owner's words. The thermal sensor reports a warm spot; the camera reports what it saw. */
+function deviceLine(event: HubEvent, t: Translate): string {
+  let key: DeviceLineKey;
+  if (event.type === 'pre_signal') key = 'hub.event.signal';
+  else if (event.type === 'eliminate_end') key = 'hub.event.end';
+  else if (event.source === 'thermal') key = event.zone === 'on_pad' ? 'hub.event.warmOnPad' : event.zone === 'off_pad' ? 'hub.event.warmOffPad' : 'hub.event.warm';
+  else if (isSuspect(event)) key = 'hub.event.suspect';
+  else key = event.zone === 'on_pad' ? 'hub.event.seenOnPad' : event.zone === 'off_pad' ? 'hub.event.seenOffPad' : 'hub.event.seen';
+  const line = t(key);
+  // The camera's suspect wording already says it is unconfirmed; a warm spot has to be told.
+  return key !== 'hub.event.suspect' && event.type === 'eliminate_start' && isSuspect(event) ? `${line} · ${t('hub.event.unconfirmed')}` : line;
+}
+
+/** Today (TODAY-02 to 05, 09): what to do now, the day's windows, one-tap logging, the timeline, and the streaks. */
 export default function TodayScreen() {
   const { dog, routine } = useAppData();
   const now = useNow();
@@ -73,12 +99,21 @@ function TodayBody({ dog, routine, now }: { dog: Dog; routine: Routine; now: num
   const toast = useToast();
 
   const dayKey = localDateKey(now);
+  // Device events are read from the hub while it is online and are never stored here (ADR 0004).
+  const hub = useHub();
+  const deviceEvents = hub.status === 'online' ? hubEventsOnDay(hub.today, dayKey) : NO_DEVICE_EVENTS;
   // Cheap to build, so they are rebuilt on every tick rather than memoised.
   const windows = generateWindows({ birthDate: dog.birthDate, routine, dateKey: dayKey, now: localMidnight(dayKey).getTime() });
   const todayEvents = events.filter((e) => localDateKey(Date.parse(e.ts)) === dayKey).sort(byTime);
+  // The timeline holds both kinds of record, newest first.
+  const timeline = [
+    ...todayEvents.map((event) => ({ at: Date.parse(event.ts), kind: 'owner' as const, event })),
+    ...deviceEvents.map((event) => ({ at: Date.parse(event.ts), kind: 'device' as const, event })),
+  ].sort((a, b) => b.at - a.at);
   const logged = new Map(todayEvents.flatMap((e) => (e.windowId ? [[e.windowId, e] as const] : [])));
   const alerted = new Set(alerts.map((a) => a.windowId));
   const streak = computeStreak(events, now);
+  const online = hub.status === 'online';
 
   const day = arrivalDay(dog, now);
   const stage = effectiveStage(plan, dog, now);
@@ -92,7 +127,8 @@ function TodayBody({ dog, routine, now }: { dog: Dog; routine: Routine; now: num
   const focus = windows.find((w, i) => !logged.has(w.id) && (now < openUntil(windows, i) || w.start > now)) ?? null;
   // The banner shows once per window: while it is open and nothing is logged for it.
   const banner = windows.find((w) => !logged.has(w.id) && !alerted.has(w.id) && now >= w.start && now < w.end) ?? null;
-  const hadAccident = todayEvents.some((e) => e.type === 'accident');
+  // An accident the owner logged, or one a device confirmed off the pad: the same fact either way.
+  const hadAccident = todayEvents.some((e) => e.type === 'accident') || hubSawAccident(deviceEvents);
   const hadNoGo = todayEvents.some((e) => e.type === 'no_go');
   const trips = todayEvents.length;
   const onPad = todayEvents.filter((e) => e.type === 'correct').length;
@@ -129,9 +165,10 @@ function TodayBody({ dog, routine, now }: { dog: Dog; routine: Routine; now: num
   return (
     <View style={{ flex: 1 }}>
       <Screen>
-        <Chip tone="peach" style={{ marginTop: space.s, alignSelf: 'flex-start' }}>
-          {day ? t('today.stage', stageLabel, day) : stageLabel}
-        </Chip>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, marginTop: space.s, alignSelf: 'flex-start' }}>
+          <Chip tone="peach">{day ? t('today.stage', stageLabel, day) : stageLabel}</Chip>
+          {online ? <Chip dot="sage">{t('hub.online')}</Chip> : null}
+        </View>
         <T kind="title" style={{ marginTop: 6 }}>
           {t('today.title')}
         </T>
@@ -254,22 +291,49 @@ function TodayBody({ dog, routine, now }: { dog: Dog; routine: Routine; now: num
             </View>
 
             <SectionLabel style={{ marginTop: space.l }}>{t('timeline.title')}</SectionLabel>
-            {todayEvents.length === 0 ? (
+            {timeline.length === 0 ? (
               <T kind="body" style={{ marginTop: space.xs, marginHorizontal: space.xs }}>
                 {t('timeline.empty')}
               </T>
             ) : (
               <View style={{ gap: space.xs, marginTop: space.xs }}>
-                {[...todayEvents].reverse().map((e) => (
-                  <TimelineRow key={e.id} event={e} name={nameOf(e.windowId)} onPress={() => setSheet({ edit: e, windowId: e.windowId, note: e.note })} t={t} />
-                ))}
+                {timeline.map((row) =>
+                  row.kind === 'device' ? (
+                    <DeviceRow key={`hub:${row.event.id}`} event={row.event} t={t} />
+                  ) : (
+                    <TimelineRow
+                      key={row.event.id}
+                      event={row.event}
+                      name={nameOf(row.event.windowId)}
+                      onPress={() => setSheet({ edit: row.event, windowId: row.event.windowId, note: row.event.note })}
+                      t={t}
+                    />
+                  ),
+                )}
               </View>
             )}
 
-            <Streak days={streak.days} label={t('streak.label', streak.days)} spoken={t('streak.spoken', streak.days)} style={{ marginTop: space.m }} />
+            <Streak days={streak.days} label={t(online ? 'streak.labelOnline' : 'streak.label', streak.days)} spoken={t('streak.spoken', streak.days)} style={{ marginTop: space.m }} />
             <T kind="caption" style={{ marginTop: space.xs, marginHorizontal: space.xs }}>
               {t('streak.hint')}
             </T>
+
+            {online ? (
+              <>
+                {/* The device streak means something else than the self-reported one, so it is its own card with its own label (ADR 0003). */}
+                <Streak
+                  days={hub.today.streak.days}
+                  label={t('hub.streak.label', hub.today.streak.days)}
+                  spoken={t('hub.streak.spoken', hub.today.streak.days)}
+                  tone="paper"
+                  quiet
+                  style={{ marginTop: space.m }}
+                />
+                <T kind="caption" style={{ marginTop: space.xs, marginHorizontal: space.xs }}>
+                  {t('hub.streak.hint')}
+                </T>
+              </>
+            ) : null}
           </>
         )}
       </Screen>
@@ -333,6 +397,28 @@ function Banner({ kind, onTook, onLater, t }: { kind: WindowKind; onTook: () => 
           {t('banner.later')}
         </Button>
       </View>
+    </View>
+  );
+}
+
+/**
+ * One event from a device, read from the hub (TODAY-09). It carries a chip that names the source,
+ * and it has no edit action: it is the device's record, not an entry the owner made.
+ */
+function DeviceRow({ event, t }: { event: HubEvent; t: Translate }) {
+  const line = deviceLine(event, t);
+  const source = t(sourceKey[event.source]);
+  return (
+    <View accessible accessibilityLabel={`${line} · ${source}`} style={{ minHeight: 56, paddingVertical: space.xs }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+        <T kind="number" tone="terracottaDeep" style={{ fontSize: 16, lineHeight: 20, minWidth: 46 }}>
+          {timeOf(event)}
+        </T>
+        <T style={cjkText('400', 14, 18)}>{line}</T>
+      </View>
+      <Chip dot="info" style={{ marginTop: space.xs, marginLeft: space.m + 46 }}>
+        {source}
+      </Chip>
     </View>
   );
 }
