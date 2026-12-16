@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Image, View, type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { View, type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { border, color, radius, space } from '../tokens';
 import { Button } from './Button';
+import { DogSprite } from './DogSprite';
 import { Paw } from './Paw';
 import { T } from './Text';
 
@@ -44,7 +45,7 @@ const fill: Record<NowState, string> = {
   done: color.sagePale,
 };
 
-const puppy = { position: 'absolute', right: 10, bottom: 0, width: 83, height: 118 } as const;
+const puppy = { position: 'absolute', right: 10, bottom: 0 } as const;
 
 /**
  * The doghouse: the card that says what to do now. Full width, arch top, 3px cocoa
@@ -123,12 +124,7 @@ export function NowCard({
           {buttonLabel}
         </Button>
       )}
-      <Image
-        source={require('../../../assets/images/puppy.png')}
-        style={puppy}
-        accessibilityRole="image"
-        accessibilityLabel="小狗"
-      />
+      <DogSprite width={120} style={puppy} />
     </View>
   );
 }

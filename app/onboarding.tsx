@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { useT, type Translate } from '@/i18n';
@@ -14,6 +14,7 @@ import { ageMonths } from '@/domain/scheduling/windows';
 
 import { Button } from '@/theme/components/Button';
 import { Card } from '@/theme/components/Card';
+import { DogSprite } from '@/theme/components/DogSprite';
 import { Choices, Stepper, TextField, TimeField, type Choice } from '@/theme/components/Fields';
 import { Paw } from '@/theme/components/Paw';
 import { Screen } from '@/theme/components/Screen';
@@ -123,7 +124,7 @@ export default function OnboardingScreen() {
 
       {step === 0 ? (
         <View style={{ alignItems: 'center', marginTop: space.xl, gap: space.m }}>
-          <Image source={require('../assets/images/puppy.png')} style={{ width: 150, height: 214 }} accessibilityRole="image" accessibilityLabel="小狗" />
+          <DogSprite width={210} />
           <T kind="title" style={{ textAlign: 'center' }}>
             {t('onboarding.title')}
           </T>
